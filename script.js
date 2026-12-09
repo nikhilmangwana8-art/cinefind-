@@ -2,7 +2,7 @@
 const SUPABASE_FUNCTION =
   "https://atbuqizrkqkfbspmcexk.supabase.co/functions/v1/tmdb-proxy";
 
-const SUPABASE_KEY = "sb_publishable_oi7z6CvA5kI_qeaud_7-VQ_jDEGdRBn";
+const SUPABASE_KEY = "sb_publishable_oi7z6CvA5kI_qeaud7-VQ_jDEGdRBn";
 
 const movieGrid = document.getElementById("movieGrid");
 const upcomingGrid = document.getElementById("upcomingGrid");
@@ -56,6 +56,7 @@ async function fetchTMDB(endpoint, params = {}) {
     throw new Error(
       data.status_message ||
       data.error ||
+      data.details ||
       "Movie data could not be loaded."
     );
   }
@@ -247,51 +248,39 @@ function renderTrailerSection(videoData) {
 
   const hindiTrailer = chooseTrailer("hi");
   const englishTrailer = chooseTrailer("en");
+
   const initialTrailer = hindiTrailer || englishTrailer;
-
-  if (!initialTrailer) {
-    return `
-      <section class="trailer-section">
-        <h3>Movie Trailers</h3>
-        <p>Hindi or English trailer is not available in TMDB video data.</p>
-      </section>
-    `;
-  }
-
-  let buttons = "";
-
-  if (hindiTrailer) {
-    buttons += `
-      <button type="button"
-        class="trailer-language-btn"
-        data-video-key="${escapeHTML(hindiTrailer.key)}">
-        Hindi Trailer
-      </button>
-    `;
-  }
-
-  if (englishTrailer) {
-    buttons += `
-      <button type="button"
-        class="trailer-language-btn"
-        data-video-key="${escapeHTML(englishTrailer.key)}">
-        English Trailer
-      </button>
-    `;
-  }
 
   return `
     <section class="trailer-section" style="margin:22px 0;">
       <h3>Watch Movie Trailer</h3>
 
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
-        ${buttons}
+
+        <button type="button"
+          class="trailer-language-btn"
+          data-language="hi"
+          data-video-key="${hindiTrailer ? escapeHTML(hindiTrailer.key) : ""}"
+          style="padding:10px 16px;cursor:pointer;border:0;border-radius:7px;">
+          Hindi Trailer
+        </button>
+
+        <button type="button"
+          class="trailer-language-btn"
+          data-language="en"
+          data-video-key="${englishTrailer ? escapeHTML(englishTrailer.key) : ""}"
+          style="padding:10px 16px;cursor:pointer;border:0;border-radius:7px;">
+          English Trailer
+        </button>
+
       </div>
 
       <div style="position:relative;width:100%;aspect-ratio:16/9;">
         <iframe
           id="movieTrailerFrame"
-          src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(initialTrailer.key)}"
+          src="${initialTrailer
+            ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(initialTrailer.key)}`
+            : "about:blank"}"
           title="Movie Trailer"
           style="width:100%;height:100%;border:0;border-radius:10px;"
           allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
@@ -299,25 +288,27 @@ function renderTrailerSection(videoData) {
         </iframe>
       </div>
 
-      <p style="font-size:12px;">
-        Trailers are played from YouTube.
+      <p id="trailerStatus" style="font-size:12px;">
+        ${initialTrailer
+          ? "Trailers are played from YouTube."
+          : "Choose Hindi or English Trailer to search YouTube."}
       </p>
     </section>
   `;
 }
 
-function setupTrailerButtons() {
+// YouTube Search and Trailer Switching
+function setupTrailerButtons(movieTitle) {
   const buttons = modalBody.querySelectorAll(".trailer-language-btn");
   const frame = modalBody.querySelector("#movieTrailerFrame");
+  const status = modalBody.querySelector("#trailerStatus");
 
   buttons.forEach(button => {
-    button.addEventListener("click", () => {
-      const videoKey = button.dataset.videoKey;
+    button.addEventListener("click", async () => {
+      const language = button.dataset.language;
+      let videoKey = button.dataset.videoKey;
 
-      if (!frame || !videoKey) return;
-
-      frame.src =
-        `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoKey)}`;
+      if (!frame) return;
 
       buttons.forEach(item => {
         item.style.background = "";
@@ -326,11 +317,56 @@ function setupTrailerButtons() {
 
       button.style.background = "#2563eb";
       button.style.color = "#ffffff";
+
+      button.disabled = true;
+
+      try {
+        if (!videoKey) {
+          if (status) {
+            status.textContent =
+              `Searching ${language === "hi" ? "Hindi" : "English"} trailer...`;
+          }
+
+          const data = await fetchTMDB("/youtube/search", {
+            query: movieTitle,
+            language: language
+          });
+
+          videoKey = data.results?.[0]?.key;
+
+          if (!videoKey) {
+            throw new Error(
+              `${language === "hi" ? "Hindi" : "English"} trailer not found.`
+            );
+          }
+
+          // Save found video ID for next click
+          button.dataset.videoKey = videoKey;
+        }
+
+        frame.src =
+          `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoKey)}`;
+
+        if (status) {
+          status.textContent = "Trailer loaded from YouTube.";
+        }
+
+      } catch (error) {
+        if (status) {
+          status.textContent =
+            error.message || "Trailer search failed.";
+        }
+
+      } finally {
+        button.disabled = false;
+      }
     });
   });
 
   const initialButton = [...buttons].find(button =>
-    frame && frame.src.includes(
+    button.dataset.videoKey &&
+    frame &&
+    frame.src.includes(
       encodeURIComponent(button.dataset.videoKey)
     )
   );
@@ -478,7 +514,7 @@ async function showMovieDetails(movie) {
       ${watchHTML}
     `;
 
-    setupTrailerButtons();
+    setupTrailerButtons(fullMovie.title);
 
   } catch (error) {
     modalBody.innerHTML = `<p>${escapeHTML(error.message)}</p>`;
