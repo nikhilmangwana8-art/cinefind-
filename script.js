@@ -54,7 +54,11 @@ async function fetchTMDB(endpoint, params = {}) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.status_message || data.error || "Movie data could not be loaded.");
+    throw new Error(
+      data.status_message ||
+      data.error ||
+      "Movie data could not be loaded."
+    );
   }
 
   return data;
@@ -98,11 +102,9 @@ function renderMovies(list) {
     const card = document.createElement("div");
     card.className = "movie-card";
 
-    const poster = movie.poster || "";
-
     card.innerHTML = `
       <img class="movie-poster"
-        src="${escapeHTML(poster)}"
+        src="${escapeHTML(movie.poster)}"
         alt="${escapeHTML(movie.title)}"
         loading="lazy">
 
@@ -217,15 +219,100 @@ async function searchMovies() {
   }
 }
 
+// India Watch Providers
+function renderWatchProviders(providerData) {
+  const india = providerData?.results?.IN;
+
+  if (!india) {
+    return `
+      <section class="watch-section">
+        <h3>Watch Options in India</h3>
+        <p>No streaming availability is currently listed for India.</p>
+      </section>
+    `;
+  }
+
+  const categories = [
+    { key: "flatrate", title: "Stream with Subscription" },
+    { key: "free", title: "Free Streaming" },
+    { key: "ads", title: "Free with Ads" },
+    { key: "rent", title: "Rent" },
+    { key: "buy", title: "Buy" }
+  ];
+
+  let sections = "";
+
+  categories.forEach(category => {
+    const providers = india[category.key] || [];
+
+    if (!providers.length) return;
+
+    sections += `
+      <div class="provider-category">
+        <h4>${category.title}</h4>
+        <div class="provider-list">
+          ${providers.map(provider => {
+            const logo = provider.logo_path
+              ? `https://image.tmdb.org/t/p/w92${provider.logo_path}`
+              : "";
+
+            return `
+              <div class="provider-item">
+                ${logo ? `
+                  <img
+                    src="${escapeHTML(logo)}"
+                    alt="${escapeHTML(provider.provider_name)}"
+                    loading="lazy">
+                ` : ""}
+                <span>${escapeHTML(provider.provider_name)}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  });
+
+  if (!sections) {
+    sections = "<p>No providers listed for India.</p>";
+  }
+
+  return `
+    <section class="watch-section">
+      <h3>Watch Options in India</h3>
+      ${sections}
+
+      <a class="watch-now-btn"
+        href="${escapeHTML(india.link)}"
+        target="_blank"
+        rel="noopener noreferrer">
+        Watch Now / View All Options
+      </a>
+
+      <p class="watch-note">
+        Availability and playback are controlled by the streaming platform.
+      </p>
+
+      <p class="watch-attribution">
+        Streaming availability data: JustWatch via TMDB.
+      </p>
+    </section>
+  `;
+}
+
 async function showMovieDetails(movie) {
   modalBody.innerHTML = "<p>Loading movie details...</p>";
   modal.classList.add("active");
   modal.style.display = "flex";
 
   try {
-    const [details, videoData] = await Promise.all([
+    const [details, videoData, providerData] = await Promise.all([
       fetchTMDB(`/movie/${movie.id}`),
-      fetchTMDB(`/movie/${movie.id}/videos`)
+      fetchTMDB(`/movie/${movie.id}/videos`),
+      fetchTMDB(`/movie/${movie.id}/watch/providers`).catch(error => {
+        console.error("Watch Providers Error:", error);
+        return { results: {} };
+      })
     ]);
 
     const fullMovie = formatMovie(details);
@@ -234,6 +321,8 @@ async function showMovieDetails(movie) {
       video.site === "YouTube" &&
       (video.type === "Trailer" || video.type === "Teaser")
     );
+
+    const watchHTML = renderWatchProviders(providerData);
 
     modalBody.innerHTML = `
       <img
@@ -245,9 +334,13 @@ async function showMovieDetails(movie) {
       <p>Year: ${escapeHTML(fullMovie.year)}</p>
       <p>Rating: ⭐ ${escapeHTML(fullMovie.rating)}/10</p>
       <p>Duration: ${escapeHTML(fullMovie.duration)}</p>
+
       <p>Genres: ${escapeHTML(
-        (details.genres || []).map(g => g.name).join(", ") || "Not available"
+        (details.genres || []).map(g => g.name).join(", ") ||
+        "Not available"
       )}</p>
+
+      <h3>Overview</h3>
       <p>${escapeHTML(fullMovie.description)}</p>
 
       ${
@@ -260,6 +353,8 @@ async function showMovieDetails(movie) {
             </p>`
           : "<p>Trailer not available.</p>"
       }
+
+      ${watchHTML}
     `;
   } catch (error) {
     modalBody.innerHTML = `<p>${escapeHTML(error.message)}</p>`;
