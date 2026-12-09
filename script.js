@@ -51,6 +51,7 @@ async function fetchTMDB(endpoint, params = {}) {
   });
 
   const data = await response.json();
+  alert("API Response: " + JSON.stringify(data).slice(0, 500));
 console.log("TMDB DATA:", data);
   if (!response.ok) {
     throw new Error(
