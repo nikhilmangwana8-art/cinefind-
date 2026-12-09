@@ -32,9 +32,14 @@ function escapeHTML(value = "") {
   })[char]);
 }
 
+
 async function fetchTMDB(endpoint, params = {}) {
   const url = new URL(SUPABASE_FUNCTION);
-  url.searchParams.set("endpoint", endpoint.replace(/^\/+/, ""));
+
+  url.searchParams.set(
+    "endpoint",
+    endpoint.replace(/^\/+/, "")
+  );
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
@@ -42,17 +47,12 @@ async function fetchTMDB(endpoint, params = {}) {
     }
   });
 
-  const response = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`
-    }
-  });
+  const response = await fetch(url.toString());
 
   const data = await response.json();
-  alert("API Response: " + JSON.stringify(data).slice(0, 500));
-console.log("TMDB DATA:", data);
+
+  console.log("TMDB DATA:", data);
+
   if (!response.ok) {
     throw new Error(
       data.status_message ||
@@ -64,6 +64,7 @@ console.log("TMDB DATA:", data);
 
   return data;
 }
+
 
 function formatMovie(movie) {
   const releaseDate = movie.release_date || "";
