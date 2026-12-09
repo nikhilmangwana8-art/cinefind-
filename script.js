@@ -33,11 +33,10 @@ function escapeHTML(value = "") {
   })[char]);
 }
 
-// TMDB API CONNECTION
+// SUPABASE / TMDB CONNECTION
 async function fetchTMDB(endpoint, params = {}) {
   const url = new URL(SUPABASE_FUNCTION);
 
-  // Keep the original endpoint format
   url.searchParams.set("endpoint", endpoint);
 
   Object.entries(params).forEach(([key, value]) => {
@@ -74,7 +73,7 @@ async function fetchTMDB(endpoint, params = {}) {
   return data;
 }
 
-// FORMAT MOVIE DATA
+// FORMAT MOVIE
 function formatMovie(movie) {
   const releaseDate = movie.release_date || "";
 
@@ -101,7 +100,7 @@ function showMessage(grid, message) {
   grid.innerHTML = `<p>${escapeHTML(message)}</p>`;
 }
 
-// RENDER TRENDING MOVIES
+// RENDER MOVIES
 function renderMovies(list) {
   movieGrid.innerHTML = "";
 
@@ -228,7 +227,7 @@ async function searchMovies() {
 
   try {
     const data = await fetchTMDB("/search/movie", {
-      query: query,
+      query,
       include_adult: "false"
     });
 
@@ -243,7 +242,7 @@ async function searchMovies() {
   }
 }
 
-// SORT TMDB TRAILERS
+// SELECT BEST TRAILER
 function chooseTrailer(videos, language) {
   const matches = videos.filter(video =>
     video.site === "YouTube" &&
@@ -268,7 +267,7 @@ function chooseTrailer(videos, language) {
   return matches[0] || null;
 }
 
-// CREATE HINDI AND ENGLISH TRAILER SECTION
+// TRAILER SECTION
 function renderTrailerSection(videoData) {
   const videos = videoData.results || [];
 
@@ -320,14 +319,32 @@ function renderTrailerSection(videoData) {
       <p id="trailerStatus" style="font-size:12px;">
         ${initialTrailer
           ? "Trailer loaded. Choose a language to switch."
-          : "Choose Hindi or English to search for a trailer."}
+          : "Select Hindi or English to find a trailer."}
       </p>
 
     </section>
   `;
 }
 
-// HINDI AND ENGLISH YOUTUBE TRAILER SEARCH
+// YOUTUBE FALLBACK
+async function searchYouTubeTrailer(movieTitle, language) {
+  const languageName = language === "hi" ? "Hindi" : "English";
+
+  const data = await fetchTMDB("/youtube/search", {
+    query: `${movieTitle} official trailer ${languageName}`,
+    language
+  });
+
+  const key = data.results?.[0]?.key;
+
+  if (!key) {
+    throw new Error(`${languageName} trailer not found.`);
+  }
+
+  return key;
+}
+
+// TRAILER BUTTONS
 function setupTrailerButtons(movieTitle) {
   const buttons = modalBody.querySelectorAll(".trailer-language-btn");
   const frame = modalBody.querySelector("#movieTrailerFrame");
@@ -347,30 +364,16 @@ function setupTrailerButtons(movieTitle) {
 
       button.style.background = "#2563eb";
       button.style.color = "#ffffff";
-
       button.disabled = true;
 
       try {
-        // If TMDB does not have this language,
-        // search YouTube through Supabase proxy.
         if (!videoKey) {
           if (status) {
             status.textContent =
               `Searching ${language === "hi" ? "Hindi" : "English"} trailer...`;
           }
 
-          const data = await fetchTMDB("/youtube/search", {
-            query: movieTitle,
-            language: language
-          });
-
-          videoKey = data.results?.[0]?.key;
-
-          if (!videoKey) {
-            throw new Error(
-              `${language === "hi" ? "Hindi" : "English"} trailer not found.`
-            );
-          }
+          videoKey = await searchYouTubeTrailer(movieTitle, language);
 
           button.dataset.videoKey = videoKey;
         }
@@ -380,15 +383,14 @@ function setupTrailerButtons(movieTitle) {
 
         if (status) {
           status.textContent =
-            `${language === "hi" ? "Hindi" : "English"} trailer loaded from YouTube.`;
+            `${language === "hi" ? "Hindi" : "English"} trailer selected.`;
         }
 
       } catch (error) {
         console.error("Trailer Error:", error);
 
         if (status) {
-          status.textContent =
-            error.message || "Trailer search failed.";
+          status.textContent = error.message || "Trailer search failed.";
         }
 
       } finally {
@@ -397,7 +399,6 @@ function setupTrailerButtons(movieTitle) {
     });
   });
 
-  // Highlight the initially loaded trailer button
   const initialButton = [...buttons].find(button =>
     button.dataset.videoKey &&
     frame &&
@@ -414,17 +415,18 @@ function setupTrailerButtons(movieTitle) {
 async function showMovieDetails(movie) {
   modalBody.innerHTML = "<p>Loading movie details...</p>";
 
-  modal.classList.add("active");
+  modal.classList.add("show");
   modal.style.display = "flex";
 
   try {
     const [details, videoData] = await Promise.all([
       fetchTMDB(`/movie/${movie.id}`),
-      fetchTMDB(`/movie/${movie.id}/videos`)
+      fetchTMDB(`/movie/${movie.id}/videos`, {
+        include_video_language: "hi,en,null"
+      })
     ]);
 
     const fullMovie = formatMovie(details);
-
     const trailerHTML = renderTrailerSection(videoData);
 
     modalBody.innerHTML = `
@@ -465,7 +467,7 @@ async function showMovieDetails(movie) {
 
 // CLOSE MODAL
 function closeModal() {
-  modal.classList.remove("active");
+  modal.classList.remove("show");
   modal.style.display = "none";
 
   const frame = modalBody.querySelector("#movieTrailerFrame");
