@@ -1,4 +1,4 @@
-
+alert("CineFind New JS Loaded");
 const SUPABASE_FUNCTION =
   "https://atbuqizrkqkfbspmcexk.supabase.co/functions/v1/tmdb-proxy";
 
