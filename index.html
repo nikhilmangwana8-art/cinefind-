@@ -1,0 +1,102 @@
+<link rel="stylesheet" href="style.css">
+
+<div class="app">
+  <header class="navbar">
+    <a class="logo" href="#">
+      <span class="logo-icon">C</span>
+      <span>Cine<span class="gold">Find</span></span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#trending">Trending</a>
+      <a href="#upcoming">Upcoming</a>
+    </nav>
+
+    <button class="menu-btn" id="menuBtn">☰</button>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <span class="eyebrow">YOUR MOVIE DISCOVERY DESTINATION</span>
+        <h1>Discover Your<br><span>Next Favorite</span> Movie.</h1>
+        <p>
+          Explore movies, discover hidden gems and find
+          your next unforgettable story.
+        </p>
+
+        <div class="search-box">
+          <input
+            type="search"
+            id="movieSearch"
+            placeholder="Search movies, actors..."
+          />
+          <button id="searchBtn">Search</button>
+        </div>
+
+        <div class="hero-tags">
+          <span>Hollywood</span>
+          <span>Bollywood</span>
+          <span>Anime</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="movie-section" id="trending">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">WHAT'S POPULAR</span>
+          <h2>Trending Movies</h2>
+        </div>
+        <a href="#trending">Explore All →</a>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-btn active" data-category="all">All</button>
+        <button class="filter-btn" data-category="action">Action</button>
+        <button class="filter-btn" data-category="drama">Drama</button>
+        <button class="filter-btn" data-category="comedy">Comedy</button>
+        <button class="filter-btn" data-category="animation">Animation</button>
+      </div>
+
+      <div class="movie-grid" id="movieGrid">
+        <div class="loading">Loading movies...</div>
+      </div>
+    </section>
+
+    <section class="upcoming-section" id="upcoming">
+      <span class="eyebrow">COMING SOON</span>
+      <h2>Upcoming Movies</h2>
+      <p>Discover the movies everyone will be talking about.</p>
+      <div class="upcoming-grid" id="upcomingGrid"></div>
+    </section>
+
+    <section class="about-section">
+      <span class="eyebrow">ABOUT CINEFIND</span>
+      <h2>Your world of cinema.</h2>
+      <p>
+        CineFind helps movie lovers explore films,
+        discover new stories and find official
+        trailers and viewing information.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="logo" href="#">
+      <span class="logo-icon">C</span>
+      <span>Cine<span class="gold">Find</span></span>
+    </a>
+    <p>Discover Movies. Explore Stories.</p>
+    <p class="copyright">© 2026 CineFind. All rights reserved.</p>
+  </footer>
+
+  <div class="modal" id="movieModal" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+</div>
+<script src="script.js"></script>
