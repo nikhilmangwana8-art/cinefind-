@@ -34,7 +34,7 @@ function escapeHTML(value = "") {
 
 async function fetchTMDB(endpoint, params = {}) {
   const url = new URL(SUPABASE_FUNCTION);
-  url.searchParams.set("endpoint", endpoint);
+  url.searchParams.set("endpoint", endpoint.replace(/^\/+/, ""));
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
