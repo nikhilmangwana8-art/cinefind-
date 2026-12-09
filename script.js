@@ -34,7 +34,6 @@ function escapeHTML(value = "") {
 
 async function fetchTMDB(endpoint, params = {}) {
   const url = new URL(SUPABASE_FUNCTION);
-
   url.searchParams.set("endpoint", endpoint);
 
   Object.entries(params).forEach(([key, value]) => {
@@ -207,7 +206,7 @@ async function searchMovies() {
 
   try {
     const data = await fetchTMDB("/search/movie", {
-      query: query,
+      query,
       include_adult: "false"
     });
 
@@ -219,13 +218,136 @@ async function searchMovies() {
   }
 }
 
-// India Watch Providers
+// Hindi and English Trailer Player
+function renderTrailerSection(videoData) {
+  const videos = (videoData.results || []).filter(video =>
+    video.site === "YouTube" &&
+    (video.type === "Trailer" || video.type === "Teaser") &&
+    video.key
+  );
+
+  function chooseTrailer(language) {
+    const matches = videos.filter(video =>
+      video.iso_639_1 === language
+    );
+
+    return matches.sort((a, b) => {
+      if (a.official !== b.official) {
+        return Number(b.official) - Number(a.official);
+      }
+
+      if (a.type !== b.type) {
+        return a.type === "Trailer" ? -1 : 1;
+      }
+
+      return new Date(b.published_at || 0) -
+        new Date(a.published_at || 0);
+    })[0];
+  }
+
+  const hindiTrailer = chooseTrailer("hi");
+  const englishTrailer = chooseTrailer("en");
+  const initialTrailer = hindiTrailer || englishTrailer;
+
+  if (!initialTrailer) {
+    return `
+      <section class="trailer-section">
+        <h3>Movie Trailers</h3>
+        <p>Hindi or English trailer is not available in TMDB video data.</p>
+      </section>
+    `;
+  }
+
+  let buttons = "";
+
+  if (hindiTrailer) {
+    buttons += `
+      <button type="button"
+        class="trailer-language-btn"
+        data-video-key="${escapeHTML(hindiTrailer.key)}">
+        Hindi Trailer
+      </button>
+    `;
+  }
+
+  if (englishTrailer) {
+    buttons += `
+      <button type="button"
+        class="trailer-language-btn"
+        data-video-key="${escapeHTML(englishTrailer.key)}">
+        English Trailer
+      </button>
+    `;
+  }
+
+  return `
+    <section class="trailer-section" style="margin:22px 0;">
+      <h3>Watch Movie Trailer</h3>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+        ${buttons}
+      </div>
+
+      <div style="position:relative;width:100%;aspect-ratio:16/9;">
+        <iframe
+          id="movieTrailerFrame"
+          src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(initialTrailer.key)}"
+          title="Movie Trailer"
+          style="width:100%;height:100%;border:0;border-radius:10px;"
+          allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <p style="font-size:12px;">
+        Trailers are played from YouTube.
+      </p>
+    </section>
+  `;
+}
+
+function setupTrailerButtons() {
+  const buttons = modalBody.querySelectorAll(".trailer-language-btn");
+  const frame = modalBody.querySelector("#movieTrailerFrame");
+
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      const videoKey = button.dataset.videoKey;
+
+      if (!frame || !videoKey) return;
+
+      frame.src =
+        `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoKey)}`;
+
+      buttons.forEach(item => {
+        item.style.background = "";
+        item.style.color = "";
+      });
+
+      button.style.background = "#2563eb";
+      button.style.color = "#ffffff";
+    });
+  });
+
+  const initialButton = [...buttons].find(button =>
+    frame && frame.src.includes(
+      encodeURIComponent(button.dataset.videoKey)
+    )
+  );
+
+  if (initialButton) {
+    initialButton.style.background = "#2563eb";
+    initialButton.style.color = "#ffffff";
+  }
+}
+
+// Clickable India Watch Providers
 function renderWatchProviders(providerData) {
   const india = providerData?.results?.IN;
 
   if (!india) {
     return `
-      <section class="watch-section">
+      <section class="watch-section" style="margin:22px 0;">
         <h3>Watch Options in India</h3>
         <p>No streaming availability is currently listed for India.</p>
       </section>
@@ -240,6 +362,7 @@ function renderWatchProviders(providerData) {
     { key: "buy", title: "Buy" }
   ];
 
+  const watchLink = india.link || "";
   let sections = "";
 
   categories.forEach(category => {
@@ -248,24 +371,31 @@ function renderWatchProviders(providerData) {
     if (!providers.length) return;
 
     sections += `
-      <div class="provider-category">
+      <div class="provider-category" style="margin:15px 0;">
         <h4>${category.title}</h4>
-        <div class="provider-list">
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
           ${providers.map(provider => {
             const logo = provider.logo_path
               ? `https://image.tmdb.org/t/p/w92${provider.logo_path}`
               : "";
 
             return `
-              <div class="provider-item">
+              <a href="${escapeHTML(watchLink)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="View ${escapeHTML(provider.provider_name)} options"
+                style="display:flex;align-items:center;gap:8px;padding:8px;text-decoration:none;border:1px solid #8885;border-radius:9px;color:inherit;">
+
                 ${logo ? `
                   <img
                     src="${escapeHTML(logo)}"
-                    alt="${escapeHTML(provider.provider_name)}"
-                    loading="lazy">
+                    alt=""
+                    style="width:38px;height:38px;object-fit:contain;border-radius:7px;">
                 ` : ""}
+
                 <span>${escapeHTML(provider.provider_name)}</span>
-              </div>
+              </a>
             `;
           }).join("")}
         </div>
@@ -278,28 +408,32 @@ function renderWatchProviders(providerData) {
   }
 
   return `
-    <section class="watch-section">
+    <section class="watch-section" style="margin:22px 0;">
       <h3>Watch Options in India</h3>
+
       ${sections}
 
-      <a class="watch-now-btn"
-        href="${escapeHTML(india.link)}"
-        target="_blank"
-        rel="noopener noreferrer">
-        Watch Now / View All Options
-      </a>
+      ${watchLink ? `
+        <a href="${escapeHTML(watchLink)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:inline-block;padding:12px 18px;background:#2563eb;color:white;text-decoration:none;border-radius:8px;margin-top:10px;">
+          Watch Now / View All Options
+        </a>
+      ` : ""}
 
-      <p class="watch-note">
+      <p style="font-size:12px;">
         Availability and playback are controlled by the streaming platform.
       </p>
 
-      <p class="watch-attribution">
+      <p style="font-size:12px;">
         Streaming availability data: JustWatch via TMDB.
       </p>
     </section>
   `;
 }
 
+// Movie Details
 async function showMovieDetails(movie) {
   modalBody.innerHTML = "<p>Loading movie details...</p>";
   modal.classList.add("active");
@@ -317,11 +451,7 @@ async function showMovieDetails(movie) {
 
     const fullMovie = formatMovie(details);
 
-    const trailer = (videoData.results || []).find(video =>
-      video.site === "YouTube" &&
-      (video.type === "Trailer" || video.type === "Teaser")
-    );
-
+    const trailerHTML = renderTrailerSection(videoData);
     const watchHTML = renderWatchProviders(providerData);
 
     modalBody.innerHTML = `
@@ -331,6 +461,7 @@ async function showMovieDetails(movie) {
         style="width:150px;border-radius:10px;">
 
       <h2>${escapeHTML(fullMovie.title)}</h2>
+
       <p>Year: ${escapeHTML(fullMovie.year)}</p>
       <p>Rating: ⭐ ${escapeHTML(fullMovie.rating)}/10</p>
       <p>Duration: ${escapeHTML(fullMovie.duration)}</p>
@@ -343,19 +474,12 @@ async function showMovieDetails(movie) {
       <h3>Overview</h3>
       <p>${escapeHTML(fullMovie.description)}</p>
 
-      ${
-        trailer
-          ? `<p>
-              <a href="https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}"
-                target="_blank" rel="noopener noreferrer">
-                Watch Trailer
-              </a>
-            </p>`
-          : "<p>Trailer not available.</p>"
-      }
-
+      ${trailerHTML}
       ${watchHTML}
     `;
+
+    setupTrailerButtons();
+
   } catch (error) {
     modalBody.innerHTML = `<p>${escapeHTML(error.message)}</p>`;
   }
