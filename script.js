@@ -51,7 +51,7 @@ async function fetchTMDB(endpoint, params = {}) {
   });
 
   const data = await response.json();
-
+console.log("TMDB DATA:", data);
   if (!response.ok) {
     throw new Error(
       data.status_message ||
