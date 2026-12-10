@@ -16,7 +16,7 @@
     <button class="menu-btn" id="menuBtn">☰</button>
   </header>
 
-  <main>
+  <main id="homeContent">
     <section class="hero" id="home">
       <div class="hero-content">
         <span class="eyebrow">YOUR MOVIE DISCOVERY DESTINATION</span>
@@ -92,11 +92,12 @@
     <p class="copyright">© 2026 CineFind. All rights reserved.</p>
   </footer>
 
-  <div class="modal" id="movieModal" aria-hidden="true">
-    <div class="modal-content">
-      <button class="modal-close" id="modalClose">✕</button>
-      <div id="modalBody"></div>
-    </div>
+  <section id="moviePage" class="movie-page">
+  <button id="backToMovies" class="back-movies-btn">
+    ← Back to Movies
+  </button>
+  <div id="moviePageBody">
+    Loading movie details...
   </div>
-</div>
+</section>
 <script src="script.js"></script>
