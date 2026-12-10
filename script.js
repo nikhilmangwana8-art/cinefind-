@@ -7,12 +7,15 @@ const movieGrid = document.getElementById("movieGrid");
 const upcomingGrid = document.getElementById("upcomingGrid");
 const searchInput = document.getElementById("movieSearch");
 const searchBtn = document.getElementById("searchBtn");
-const modal = document.getElementById("movieModal");
-const modalBody = document.getElementById("modalBody");
-const modalClose = document.getElementById("modalClose");
+
+const app = document.querySelector(".app");
+const moviePage = document.getElementById("moviePage");
+const moviePageBody = document.getElementById("moviePageBody");
+const backToMovies = document.getElementById("backToMovies");
 
 let currentMovies = [];
 let currentCategory = "all";
+let previousScrollPosition = 0;
 
 const genreIds = {
   action: 28,
@@ -20,6 +23,20 @@ const genreIds = {
   comedy: 35,
   animation: 16
 };
+
+// Check Required Elements
+if (
+  !movieGrid ||
+  !upcomingGrid ||
+  !searchInput ||
+  !searchBtn ||
+  !app ||
+  !moviePage ||
+  !moviePageBody ||
+  !backToMovies
+) {
+  throw new Error("CineFind HTML elements are missing. Check index.html.");
+}
 
 // Escape HTML
 function escapeHTML(value = "") {
@@ -92,6 +109,18 @@ function showMessage(grid, message) {
   grid.innerHTML = `<p>${escapeHTML(message)}</p>`;
 }
 
+// Open Movie Details
+function openMoviePage(movie) {
+  previousScrollPosition = window.scrollY;
+
+  showMovieDetails(movie);
+
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+}
+
 // Render Movies
 function renderMovies(list) {
   movieGrid.innerHTML = "";
@@ -106,21 +135,49 @@ function renderMovies(list) {
     card.className = "movie-card";
 
     card.innerHTML = `
-      <img class="movie-poster"
+      <img
+        class="movie-poster"
         src="${escapeHTML(movie.poster)}"
         alt="${escapeHTML(movie.title)}"
-        loading="lazy">
+        loading="lazy"
+        tabindex="0"
+        role="button"
+        aria-label="View details for ${escapeHTML(movie.title)}">
 
       <div class="movie-info">
         <h3>${escapeHTML(movie.title)}</h3>
-        <p>${escapeHTML(movie.year)} · ${escapeHTML(movie.duration)}</p>
-        <span class="rating">⭐ ${escapeHTML(movie.rating)}</span>
-        <button class="details-btn">View Details</button>
+
+        <p>
+          ${escapeHTML(movie.year)} ·
+          ${escapeHTML(movie.duration)}
+        </p>
+
+        <span class="rating">
+          ⭐ ${escapeHTML(movie.rating)}
+        </span>
+
+        <button class="details-btn" type="button">
+          View Details
+        </button>
       </div>
     `;
 
-    card.querySelector(".details-btn").addEventListener("click", () => {
-      showMovieDetails(movie);
+    const poster = card.querySelector(".movie-poster");
+    const detailsButton = card.querySelector(".details-btn");
+
+    poster.addEventListener("click", () => {
+      openMoviePage(movie);
+    });
+
+    poster.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openMoviePage(movie);
+      }
+    });
+
+    detailsButton.addEventListener("click", () => {
+      openMoviePage(movie);
     });
 
     movieGrid.appendChild(card);
@@ -139,6 +196,7 @@ async function loadTrending() {
     applyCategory();
 
   } catch (error) {
+    console.error("Trending Error:", error);
     showMessage(movieGrid, error.message);
   }
 }
@@ -164,27 +222,53 @@ async function loadUpcoming() {
       card.className = "movie-card";
 
       card.innerHTML = `
-        <img class="movie-poster"
+        <img
+          class="movie-poster"
           src="${escapeHTML(movie.poster)}"
           alt="${escapeHTML(movie.title)}"
-          loading="lazy">
+          loading="lazy"
+          tabindex="0"
+          role="button"
+          aria-label="View details for ${escapeHTML(movie.title)}">
 
         <div class="movie-info">
           <h3>${escapeHTML(movie.title)}</h3>
+
           <p>${escapeHTML(movie.year)}</p>
-          <span class="rating">⭐ ${escapeHTML(movie.rating)}</span>
-          <button class="details-btn">View Details</button>
+
+          <span class="rating">
+            ⭐ ${escapeHTML(movie.rating)}
+          </span>
+
+          <button class="details-btn" type="button">
+            View Details
+          </button>
         </div>
       `;
 
-      card.querySelector(".details-btn").addEventListener("click", () => {
-        showMovieDetails(movie);
+      const poster = card.querySelector(".movie-poster");
+      const detailsButton = card.querySelector(".details-btn");
+
+      poster.addEventListener("click", () => {
+        openMoviePage(movie);
+      });
+
+      poster.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openMoviePage(movie);
+        }
+      });
+
+      detailsButton.addEventListener("click", () => {
+        openMoviePage(movie);
       });
 
       upcomingGrid.appendChild(card);
     });
 
   } catch (error) {
+    console.error("Upcoming Error:", error);
     showMessage(upcomingGrid, error.message);
   }
 }
@@ -229,6 +313,7 @@ async function searchMovies() {
     renderMovies(currentMovies);
 
   } catch (error) {
+    console.error("Search Error:", error);
     showMessage(movieGrid, error.message);
   }
 }
@@ -328,15 +413,15 @@ function setupTrailerButtons(movieTitle) {
   languages.forEach(language => {
     const id = language.name.toLowerCase();
 
-    const button = modalBody.querySelector(
+    const button = moviePageBody.querySelector(
       `#search${language.name}Trailer`
     );
 
-    const frame = modalBody.querySelector(
+    const frame = moviePageBody.querySelector(
       `#${id}TrailerFrame`
     );
 
-    const status = modalBody.querySelector(
+    const status = moviePageBody.querySelector(
       `#${id}TrailerStatus`
     );
 
@@ -484,12 +569,15 @@ function renderWatchProviders(providerData) {
   `;
 }
 
-// Movie Details
+// Movie Details Full Page
 async function showMovieDetails(movie) {
-  modalBody.innerHTML = "<p>Loading movie details...</p>";
+  app.classList.add("detail-open");
 
-  modal.classList.add("active");
-  modal.style.display = "flex";
+  moviePageBody.innerHTML = `
+    <p style="text-align:center;padding:40px;">
+      Loading movie details...
+    </p>
+  `;
 
   try {
     const [details, videoData, providerData] = await Promise.all([
@@ -506,54 +594,76 @@ async function showMovieDetails(movie) {
     const trailerHTML = renderTrailerSection(videoData);
     const watchHTML = renderWatchProviders(providerData);
 
-    modalBody.innerHTML = `
-      <img
-        src="${escapeHTML(fullMovie.poster)}"
-        alt="${escapeHTML(fullMovie.title)}"
-        style="width:150px;border-radius:10px;">
+    moviePageBody.innerHTML = `
+      <div class="movie-page-content">
 
-      <h2>${escapeHTML(fullMovie.title)}</h2>
+        <div class="movie-detail-top">
 
-      <p>Year: ${escapeHTML(fullMovie.year)}</p>
+          <img
+            class="movie-detail-poster"
+            src="${escapeHTML(fullMovie.poster)}"
+            alt="${escapeHTML(fullMovie.title)}">
 
-      <p>Rating: ⭐ ${escapeHTML(fullMovie.rating)}/10</p>
+          <div class="movie-detail-info">
 
-      <p>Duration: ${escapeHTML(fullMovie.duration)}</p>
+            <h1>${escapeHTML(fullMovie.title)}</h1>
 
-      <p>Genres: ${escapeHTML(
-        (details.genres || []).map(g => g.name).join(", ") ||
-        "Not available"
-      )}</p>
+            <p>
+              Year: ${escapeHTML(fullMovie.year)}
+            </p>
 
-      <h3>Overview</h3>
+            <p>
+              Rating: ⭐ ${escapeHTML(fullMovie.rating)}/10
+            </p>
 
-      <p>${escapeHTML(fullMovie.description)}</p>
+            <p>
+              Duration: ${escapeHTML(fullMovie.duration)}
+            </p>
 
-      ${trailerHTML}
+            <p>
+              Genres: ${escapeHTML(
+                (details.genres || []).map(g => g.name).join(", ") ||
+                "Not available"
+              )}
+            </p>
 
-      ${watchHTML}
+          </div>
+
+        </div>
+
+        <div class="movie-detail-overview">
+          <h2>Overview</h2>
+          <p>${escapeHTML(fullMovie.description)}</p>
+        </div>
+
+        ${trailerHTML}
+
+        ${watchHTML}
+
+      </div>
     `;
 
     setupTrailerButtons(fullMovie.title);
 
   } catch (error) {
-    modalBody.innerHTML =
-      `<p>${escapeHTML(error.message)}</p>`;
+    console.error("Movie Details Error:", error);
+
+    moviePageBody.innerHTML = `
+      <p style="padding:25px;color:#ff9999;">
+        ${escapeHTML(error.message || "Movie details could not be loaded.")}
+      </p>
+    `;
   }
 }
 
-// Close Modal
-function closeModal() {
-  modal.classList.remove("active");
-  modal.style.display = "none";
-}
+// Back to Movie List
+backToMovies.addEventListener("click", () => {
+  app.classList.remove("detail-open");
 
-modalClose.addEventListener("click", closeModal);
-
-modal.addEventListener("click", event => {
-  if (event.target === modal) {
-    closeModal();
-  }
+  window.scrollTo({
+    top: previousScrollPosition,
+    behavior: "instant"
+  });
 });
 
 // Search Events
@@ -572,6 +682,22 @@ document.querySelectorAll("[data-category]").forEach(button => {
     applyCategory();
   });
 });
+
+// Mobile Menu
+const menuBtn = document.getElementById("menuBtn");
+const navLinks = document.querySelector(".nav-links");
+
+if (menuBtn && navLinks) {
+  menuBtn.addEventListener("click", () => {
+    navLinks.classList.toggle("open");
+  });
+
+  navLinks.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      navLinks.classList.remove("open");
+    });
+  });
+}
 
 // Start CineFind
 loadTrending();
