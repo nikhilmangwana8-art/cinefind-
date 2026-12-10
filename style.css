@@ -530,3 +530,102 @@ a {
     padding: 30px 5%;
   }
 }
+/* FIX MOVIE POSTER */
+.movie-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  display: block;
+  border-radius: 11px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+/* FULL MOVIE DETAILS PAGE */
+.movie-page {
+  display: none;
+  min-height: 85vh;
+  padding: 35px 7%;
+  background: var(--bg);
+}
+
+.app.detail-open #homeContent,
+.app.detail-open .footer {
+  display: none;
+}
+
+.app.detail-open .movie-page {
+  display: block;
+}
+
+.back-movies-btn {
+  padding: 11px 19px;
+  margin-bottom: 25px;
+  background: var(--gold);
+  color: #111;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.movie-page-content {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.movie-detail-top {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 35px;
+  align-items: start;
+}
+
+.movie-detail-poster {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.movie-detail-info h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(28px, 5vw, 42px);
+  margin-bottom: 15px;
+}
+
+.movie-detail-info p {
+  color: var(--muted);
+  margin: 10px 0;
+}
+
+.movie-detail-overview {
+  margin-top: 30px;
+}
+
+.movie-detail-overview h2 {
+  margin-bottom: 12px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.movie-detail-overview p {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+@media (max-width: 600px) {
+  .movie-page {
+    padding: 25px 5%;
+  }
+
+  .movie-detail-top {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .movie-detail-poster {
+    width: 190px;
+    max-width: 100%;
+  }
+}
