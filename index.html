@@ -1,103 +1,225 @@
-<link rel="stylesheet" href="style.css">
 
-<div class="app">
-  <header class="navbar">
-    <a class="logo" href="#">
-      <span class="logo-icon">C</span>
-      <span>Cine<span class="gold">Find</span></span>
-    </a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <nav class="nav-links">
-      <a href="#home">Home</a>
-      <a href="#trending">Trending</a>
-      <a href="#upcoming">Upcoming</a>
-    </nav>
+  <meta name="description" content="Discover trending movies, upcoming releases, official trailers and movie information with CineFind.">
 
-    <button class="menu-btn" id="menuBtn">☰</button>
-  </header>
+  <meta name="theme-color" content="#090a0f">
 
-  <main id="homeContent">
-    <section class="hero" id="home">
-      <div class="hero-content">
-        <span class="eyebrow">YOUR MOVIE DISCOVERY DESTINATION</span>
-        <h1>Discover Your<br><span>Next Favorite</span> Movie.</h1>
+  <title>CineFind - Discover Your Next Favorite Movie</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+
+      <a class="logo" href="#home" aria-label="CineFind Home">
+        <span class="logo-icon">C</span>
+        <span>Cine<span class="gold">Find</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#trending">Trending</a>
+        <a href="#upcoming">Upcoming</a>
+      </nav>
+
+      <button
+        class="menu-btn"
+        id="menuBtn"
+        type="button"
+        aria-label="Open navigation menu"
+      >
+        ☰
+      </button>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <main id="homeContent">
+
+      <!-- HERO SECTION -->
+      <section class="hero" id="home">
+
+        <div class="hero-content">
+
+          <span class="eyebrow">
+            YOUR MOVIE DISCOVERY DESTINATION
+          </span>
+
+          <h1>
+            Discover Your<br>
+            <span>Next Favorite</span> Movie.
+          </h1>
+
+          <p>
+            Explore movies, discover hidden gems and find
+            your next unforgettable story.
+          </p>
+
+          <div class="search-box">
+
+            <input
+              type="search"
+              id="movieSearch"
+              placeholder="Search movies, actors..."
+              aria-label="Search movies and actors"
+            />
+
+            <button id="searchBtn" type="button">
+              Search
+            </button>
+
+          </div>
+
+          <div class="hero-tags">
+            <span>Hollywood</span>
+            <span>Bollywood</span>
+            <span>Anime</span>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- TRENDING MOVIES -->
+      <section class="movie-section" id="trending">
+
+        <div class="section-heading">
+
+          <div>
+            <span class="eyebrow">WHAT'S POPULAR</span>
+            <h2>Trending Movies</h2>
+          </div>
+
+          <a href="#trending">Explore All →</a>
+
+        </div>
+
+        <div class="filter-tabs">
+
+          <button class="filter-btn active" data-category="all" type="button">
+            All
+          </button>
+
+          <button class="filter-btn" data-category="action" type="button">
+            Action
+          </button>
+
+          <button class="filter-btn" data-category="drama" type="button">
+            Drama
+          </button>
+
+          <button class="filter-btn" data-category="comedy" type="button">
+            Comedy
+          </button>
+
+          <button class="filter-btn" data-category="animation" type="button">
+            Animation
+          </button>
+
+        </div>
+
+        <div class="movie-grid" id="movieGrid">
+          <div class="loading">Loading movies...</div>
+        </div>
+
+      </section>
+
+
+      <!-- UPCOMING MOVIES -->
+      <section class="upcoming-section" id="upcoming">
+
+        <span class="eyebrow">COMING SOON</span>
+
+        <h2>Upcoming Movies</h2>
+
         <p>
-          Explore movies, discover hidden gems and find
-          your next unforgettable story.
+          Discover the movies everyone will be talking about.
         </p>
 
-        <div class="search-box">
-          <input
-            type="search"
-            id="movieSearch"
-            placeholder="Search movies, actors..."
-          />
-          <button id="searchBtn">Search</button>
-        </div>
+        <div class="upcoming-grid" id="upcomingGrid"></div>
 
-        <div class="hero-tags">
-          <span>Hollywood</span>
-          <span>Bollywood</span>
-          <span>Anime</span>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="movie-section" id="trending">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">WHAT'S POPULAR</span>
-          <h2>Trending Movies</h2>
-        </div>
-        <a href="#trending">Explore All →</a>
-      </div>
 
-      <div class="filter-tabs">
-        <button class="filter-btn active" data-category="all">All</button>
-        <button class="filter-btn" data-category="action">Action</button>
-        <button class="filter-btn" data-category="drama">Drama</button>
-        <button class="filter-btn" data-category="comedy">Comedy</button>
-        <button class="filter-btn" data-category="animation">Animation</button>
-      </div>
+      <!-- ABOUT SECTION -->
+      <section class="about-section" id="about">
 
-      <div class="movie-grid" id="movieGrid">
-        <div class="loading">Loading movies...</div>
-      </div>
-    </section>
+        <span class="eyebrow">ABOUT CINEFIND</span>
 
-    <section class="upcoming-section" id="upcoming">
-      <span class="eyebrow">COMING SOON</span>
-      <h2>Upcoming Movies</h2>
-      <p>Discover the movies everyone will be talking about.</p>
-      <div class="upcoming-grid" id="upcomingGrid"></div>
-    </section>
+        <h2>Your world of cinema.</h2>
 
-    <section class="about-section">
-      <span class="eyebrow">ABOUT CINEFIND</span>
-      <h2>Your world of cinema.</h2>
-      <p>
-        CineFind helps movie lovers explore films,
-        discover new stories and find official
-        trailers and viewing information.
+        <p>
+          CineFind helps movie lovers explore films,
+          discover new stories and find official
+          trailers and viewing information.
+        </p>
+
+      </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+      <a class="logo" href="#home" aria-label="CineFind Home">
+        <span class="logo-icon">C</span>
+        <span>Cine<span class="gold">Find</span></span>
+      </a>
+
+      <p>Discover Movies. Explore Stories.</p>
+
+      <nav class="footer-links" aria-label="Footer navigation">
+
+        <a href="about.html">About Us</a>
+
+        <a href="privacy.html">Privacy Policy</a>
+
+        <a href="terms.html">Terms & Conditions</a>
+
+        <a href="contact.html">Contact Us</a>
+
+      </nav>
+
+      <p class="copyright">
+        © 2026 CineFind. All rights reserved.
       </p>
+
+    </footer>
+
+
+    <!-- MOVIE DETAILS PAGE -->
+    <section id="moviePage" class="movie-page">
+
+      <button
+        id="backToMovies"
+        class="back-movies-btn"
+        type="button"
+      >
+        ← Back to Movies
+      </button>
+
+      <div id="moviePageBody">
+        Loading movie details...
+      </div>
+
     </section>
-  </main>
 
-  <footer class="footer">
-    <a class="logo" href="#">
-      <span class="logo-icon">C</span>
-      <span>Cine<span class="gold">Find</span></span>
-    </a>
-    <p>Discover Movies. Explore Stories.</p>
-    <p class="copyright">© 2026 CineFind. All rights reserved.</p>
-  </footer>
-
-  <section id="moviePage" class="movie-page">
-  <button id="backToMovies" class="back-movies-btn">
-    ← Back to Movies
-  </button>
-  <div id="moviePageBody">
-    Loading movie details...
   </div>
-</section>
-<script src="script.js"></script>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
