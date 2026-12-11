@@ -2,7 +2,10 @@
 const SUPABASE_FUNCTION =
   "https://atbuqizrkqkfbspmcexk.supabase.co/functions/v1/tmdb-proxy";
 
-// HTML Elements
+// ==========================================
+// HTML ELEMENTS
+// ==========================================
+
 const movieGrid = document.getElementById("movieGrid");
 const upcomingGrid = document.getElementById("upcomingGrid");
 const searchInput = document.getElementById("movieSearch");
@@ -16,6 +19,7 @@ const backToMovies = document.getElementById("backToMovies");
 let currentMovies = [];
 let currentCategory = "all";
 let previousScrollPosition = 0;
+let currentDetailRequest = 0;
 
 const genreIds = {
   action: 28,
@@ -24,7 +28,10 @@ const genreIds = {
   animation: 16
 };
 
-// Check Required Elements
+// ==========================================
+// REQUIRED ELEMENT CHECK
+// ==========================================
+
 if (
   !movieGrid ||
   !upcomingGrid ||
@@ -35,10 +42,15 @@ if (
   !moviePageBody ||
   !backToMovies
 ) {
-  throw new Error("CineFind HTML elements are missing. Check index.html.");
+  throw new Error(
+    "CineFind HTML elements are missing. Check index.html."
+  );
 }
 
-// Escape HTML
+// ==========================================
+// ESCAPE HTML
+// ==========================================
+
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -49,7 +61,10 @@ function escapeHTML(value = "") {
   })[char]);
 }
 
+// ==========================================
 // TMDB API
+// ==========================================
+
 async function fetchTMDB(endpoint, params = {}) {
   const url = new URL(SUPABASE_FUNCTION);
 
@@ -65,9 +80,16 @@ async function fetchTMDB(endpoint, params = {}) {
   });
 
   const response = await fetch(url.toString());
-  const data = await response.json();
 
-  console.log("TMDB DATA:", data);
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Invalid response from movie server.");
+  }
+
+  console.log("TMDB DATA:", endpoint, data);
 
   if (!response.ok) {
     throw new Error(
@@ -81,35 +103,56 @@ async function fetchTMDB(endpoint, params = {}) {
   return data;
 }
 
-// Format Movie
+// ==========================================
+// FORMAT MOVIE
+// ==========================================
+
 function formatMovie(movie) {
   const releaseDate = movie.release_date || "";
 
   return {
     id: movie.id,
     title: movie.title || "Untitled",
-    year: releaseDate ? releaseDate.slice(0, 4) : "N/A",
-    category: "movie",
-    genres: movie.genre_ids || [],
-    rating: movie.vote_average
-      ? movie.vote_average.toFixed(1)
+    year: releaseDate
+      ? releaseDate.slice(0, 4)
       : "N/A",
+
+    category: "movie",
+
+    genres: movie.genre_ids || [],
+
+    rating:
+      movie.vote_average !== undefined &&
+      movie.vote_average !== null &&
+      Number(movie.vote_count) > 0
+        ? Number(movie.vote_average).toFixed(1)
+        : "N/A",
+
     duration: movie.runtime
       ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m`
       : "Not available",
+
     poster: movie.poster_path
       ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
       : "",
-    description: movie.overview || "No description available."
+
+    description:
+      movie.overview || "No description available."
   };
 }
 
-// Show Message
+// ==========================================
+// SHOW MESSAGE
+// ==========================================
+
 function showMessage(grid, message) {
   grid.innerHTML = `<p>${escapeHTML(message)}</p>`;
 }
 
-// Open Movie Details
+// ==========================================
+// OPEN MOVIE PAGE
+// ==========================================
+
 function openMoviePage(movie) {
   previousScrollPosition = window.scrollY;
 
@@ -121,70 +164,90 @@ function openMoviePage(movie) {
   });
 }
 
-// Render Movies
+// ==========================================
+// MOVIE CARD
+// ==========================================
+
+function createMovieCard(movie) {
+  const card = document.createElement("div");
+
+  card.className = "movie-card";
+
+  card.innerHTML = `
+    <img
+      class="movie-poster"
+      src="${escapeHTML(movie.poster)}"
+      alt="${escapeHTML(movie.title)}"
+      loading="lazy"
+      tabindex="0"
+      role="button"
+      aria-label="View details for ${escapeHTML(movie.title)}">
+
+    <div class="movie-info">
+
+      <h3>${escapeHTML(movie.title)}</h3>
+
+      <p>
+        ${escapeHTML(movie.year)} ·
+        ${escapeHTML(movie.duration)}
+      </p>
+
+      <span class="rating">
+        ⭐ ${escapeHTML(movie.rating)}
+      </span>
+
+      <button class="details-btn" type="button">
+        View Details
+      </button>
+
+    </div>
+  `;
+
+  const poster = card.querySelector(".movie-poster");
+  const detailsButton = card.querySelector(".details-btn");
+
+  poster.addEventListener("click", () => {
+    openMoviePage(movie);
+  });
+
+  poster.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openMoviePage(movie);
+    }
+  });
+
+  detailsButton.addEventListener("click", () => {
+    openMoviePage(movie);
+  });
+
+  return card;
+}
+
+// ==========================================
+// RENDER MOVIES
+// ==========================================
+
 function renderMovies(list) {
   movieGrid.innerHTML = "";
 
   if (!list.length) {
-    showMessage(movieGrid, "No movies found. Try another search.");
+    showMessage(
+      movieGrid,
+      "No movies found. Try another search."
+    );
     return;
   }
 
   list.forEach(movie => {
-    const card = document.createElement("div");
-    card.className = "movie-card";
-
-    card.innerHTML = `
-      <img
-        class="movie-poster"
-        src="${escapeHTML(movie.poster)}"
-        alt="${escapeHTML(movie.title)}"
-        loading="lazy"
-        tabindex="0"
-        role="button"
-        aria-label="View details for ${escapeHTML(movie.title)}">
-
-      <div class="movie-info">
-        <h3>${escapeHTML(movie.title)}</h3>
-
-        <p>
-          ${escapeHTML(movie.year)} ·
-          ${escapeHTML(movie.duration)}
-        </p>
-
-        <span class="rating">
-          ⭐ ${escapeHTML(movie.rating)}
-        </span>
-
-        <button class="details-btn" type="button">
-          View Details
-        </button>
-      </div>
-    `;
-
-    const poster = card.querySelector(".movie-poster");
-    const detailsButton = card.querySelector(".details-btn");
-
-    poster.addEventListener("click", () => {
-      openMoviePage(movie);
-    });
-
-    poster.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openMoviePage(movie);
-      }
-    });
-
-    detailsButton.addEventListener("click", () => {
-      openMoviePage(movie);
-    });
-
-    movieGrid.appendChild(card);
+    movieGrid.appendChild(createMovieCard(movie));
   });
 }
 
-// Load Trending Movies
+// ==========================================
+// LOAD TRENDING
+// ==========================================
+
 async function loadTrending() {
   showMessage(movieGrid, "Loading trending movies...");
 
@@ -201,7 +264,10 @@ async function loadTrending() {
   }
 }
 
-// Load Upcoming Movies
+// ==========================================
+// LOAD UPCOMING
+// ==========================================
+
 async function loadUpcoming() {
   showMessage(upcomingGrid, "Loading upcoming movies...");
 
@@ -218,53 +284,7 @@ async function loadUpcoming() {
     }
 
     movies.forEach(movie => {
-      const card = document.createElement("div");
-      card.className = "movie-card";
-
-      card.innerHTML = `
-        <img
-          class="movie-poster"
-          src="${escapeHTML(movie.poster)}"
-          alt="${escapeHTML(movie.title)}"
-          loading="lazy"
-          tabindex="0"
-          role="button"
-          aria-label="View details for ${escapeHTML(movie.title)}">
-
-        <div class="movie-info">
-          <h3>${escapeHTML(movie.title)}</h3>
-
-          <p>${escapeHTML(movie.year)}</p>
-
-          <span class="rating">
-            ⭐ ${escapeHTML(movie.rating)}
-          </span>
-
-          <button class="details-btn" type="button">
-            View Details
-          </button>
-        </div>
-      `;
-
-      const poster = card.querySelector(".movie-poster");
-      const detailsButton = card.querySelector(".details-btn");
-
-      poster.addEventListener("click", () => {
-        openMoviePage(movie);
-      });
-
-      poster.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          openMoviePage(movie);
-        }
-      });
-
-      detailsButton.addEventListener("click", () => {
-        openMoviePage(movie);
-      });
-
-      upcomingGrid.appendChild(card);
+      upcomingGrid.appendChild(createMovieCard(movie));
     });
 
   } catch (error) {
@@ -273,7 +293,10 @@ async function loadUpcoming() {
   }
 }
 
-// Category Filter
+// ==========================================
+// CATEGORY FILTER
+// ==========================================
+
 function applyCategory() {
   if (currentCategory === "all") {
     renderMovies(currentMovies);
@@ -289,7 +312,10 @@ function applyCategory() {
   renderMovies(filtered);
 }
 
-// Search Movies
+// ==========================================
+// SEARCH MOVIES
+// ==========================================
+
 async function searchMovies() {
   const query = searchInput.value.trim();
 
@@ -318,11 +344,17 @@ async function searchMovies() {
   }
 }
 
-// Hindi + English Trailer Section
+// ==========================================
+// TRAILER PLAYER
+// ==========================================
+
 function renderTrailerSection(videoData) {
   const videos = (videoData.results || []).filter(video =>
     video.site === "YouTube" &&
-    (video.type === "Trailer" || video.type === "Teaser") &&
+    (
+      video.type === "Trailer" ||
+      video.type === "Teaser"
+    ) &&
     video.key
   );
 
@@ -354,26 +386,51 @@ function renderTrailerSection(videoData) {
     const id = language.toLowerCase();
 
     return `
-      <div style="margin:20px 0;">
+      <div class="trailer-item" style="margin:22px 0;">
 
         <h3>${language} Trailer</h3>
 
-        <div style="position:relative;width:100%;aspect-ratio:16/9;">
+        <div
+          id="${id}TrailerPlayer"
+          style="
+            position:relative;
+            width:100%;
+            aspect-ratio:16/9;
+            background:#151515;
+            border-radius:12px;
+            overflow:hidden;
+          ">
 
-          <iframe
-            id="${id}TrailerFrame"
-            src="${trailer
-              ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}`
-              : "about:blank"}"
-            title="${language} Movie Trailer"
-            style="width:100%;height:100%;border:0;border-radius:10px;"
-            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
-            allowfullscreen>
-          </iframe>
+          ${trailer ? `
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}"
+              title="${language} Movie Trailer"
+              style="width:100%;height:100%;border:0;"
+              allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          ` : `
+            <div style="
+              height:100%;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              flex-direction:column;
+              color:#aaa;
+              text-align:center;
+              padding:15px;
+            ">
+              <span style="font-size:36px;">▶</span>
+              <p>${language} trailer is not available yet.</p>
+            </div>
+          `}
 
         </div>
 
-        <p id="${id}TrailerStatus" style="font-size:12px;">
+        <p
+          id="${id}TrailerStatus"
+          style="font-size:13px;color:#aaa;">
           ${trailer
             ? `${language} trailer loaded.`
             : `${language} trailer not found. Search YouTube below.`}
@@ -382,7 +439,14 @@ function renderTrailerSection(videoData) {
         <button
           type="button"
           id="search${language}Trailer"
-          style="padding:10px 16px;cursor:pointer;border:0;border-radius:7px;">
+          style="
+            padding:10px 16px;
+            cursor:pointer;
+            border:0;
+            border-radius:7px;
+            background:#f0c14b;
+            color:#111;
+          ">
           Search ${language} Trailer
         </button>
 
@@ -391,7 +455,7 @@ function renderTrailerSection(videoData) {
   }
 
   return `
-    <section class="trailer-section" style="margin:22px 0;">
+    <section class="trailer-section" style="margin:25px 0;">
 
       <h2>Watch Movie Trailers</h2>
 
@@ -403,7 +467,10 @@ function renderTrailerSection(videoData) {
   `;
 }
 
-// Hindi + English YouTube Search
+// ==========================================
+// YOUTUBE TRAILER SEARCH
+// ==========================================
+
 function setupTrailerButtons(movieTitle) {
   const languages = [
     { name: "Hindi", code: "hi" },
@@ -417,15 +484,15 @@ function setupTrailerButtons(movieTitle) {
       `#search${language.name}Trailer`
     );
 
-    const frame = moviePageBody.querySelector(
-      `#${id}TrailerFrame`
+    const player = moviePageBody.querySelector(
+      `#${id}TrailerPlayer`
     );
 
     const status = moviePageBody.querySelector(
       `#${id}TrailerStatus`
     );
 
-    if (!button || !frame) return;
+    if (!button || !player) return;
 
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -449,8 +516,15 @@ function setupTrailerButtons(movieTitle) {
           );
         }
 
-        frame.src =
-          `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoKey)}`;
+        player.innerHTML = `
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoKey)}"
+            title="${language.name} Movie Trailer"
+            style="width:100%;height:100%;border:0;"
+            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
+            allowfullscreen>
+          </iframe>
+        `;
 
         if (status) {
           status.textContent =
@@ -470,14 +544,309 @@ function setupTrailerButtons(movieTitle) {
   });
 }
 
-// India Watch Providers
+// ==========================================
+// CAST AND CREW
+// ==========================================
+
+function renderCreditsSection(credits) {
+  const cast = (credits.cast || []).slice(0, 12);
+  const crew = credits.crew || [];
+
+  const directors = crew.filter(person =>
+    person.job === "Director"
+  );
+
+  const writers = crew.filter(person =>
+    ["Writer", "Screenplay", "Story"].includes(person.job)
+  );
+
+  const directorNames = [
+    ...new Set(directors.map(person => person.name))
+  ];
+
+  const writerNames = [
+    ...new Set(writers.map(person => person.name))
+  ];
+
+  return `
+    <section class="movie-extra-details" style="margin:30px 0;">
+
+      <h2>Cast & Crew</h2>
+
+      <div style="margin:18px 0;">
+
+        <h3>Director</h3>
+
+        <p style="color:#bbb;">
+          ${escapeHTML(
+            directorNames.join(", ") || "Not available"
+          )}
+        </p>
+
+        <h3>Writers</h3>
+
+        <p style="color:#bbb;">
+          ${escapeHTML(
+            writerNames.join(", ") || "Not available"
+          )}
+        </p>
+
+      </div>
+
+      <h3>Main Cast</h3>
+
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+        gap:15px;
+        margin-top:15px;
+      ">
+
+        ${cast.length ? cast.map(person => `
+          <div style="
+            min-width:0;
+            background:#151515;
+            border-radius:10px;
+            overflow:hidden;
+            padding-bottom:10px;
+          ">
+
+            ${person.profile_path ? `
+              <img
+                src="https://image.tmdb.org/t/p/w185${escapeHTML(person.profile_path)}"
+                alt="${escapeHTML(person.name)}"
+                loading="lazy"
+                style="
+                  width:100%;
+                  height:145px;
+                  object-fit:cover;
+                ">
+            ` : `
+              <div style="
+                height:145px;
+                background:#292929;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                color:#aaa;
+              ">
+                No Photo
+              </div>
+            `}
+
+            <div style="padding:8px;">
+
+              <strong style="font-size:13px;">
+                ${escapeHTML(person.name)}
+              </strong>
+
+              <p style="
+                font-size:12px;
+                color:#aaa;
+                margin-top:5px;
+              ">
+                ${escapeHTML(person.character || "")}
+              </p>
+
+            </div>
+
+          </div>
+        `).join("") : `
+          <p>Cast information is not available.</p>
+        `}
+
+      </div>
+
+    </section>
+  `;
+}
+
+// ==========================================
+// PRODUCTION DETAILS
+// ==========================================
+
+function renderProductionSection(details) {
+  const companies = details.production_companies || [];
+  const countries = details.production_countries || [];
+  const languages = details.spoken_languages || [];
+
+  return `
+    <section class="production-section" style="margin:30px 0;">
+
+      <h2>Production Information</h2>
+
+      <h3>Production Companies</h3>
+
+      <div style="
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+        margin:12px 0;
+      ">
+
+        ${companies.length ? companies.map(company => `
+          <div style="
+            background:#191919;
+            padding:12px;
+            border-radius:8px;
+            color:#ddd;
+          ">
+            ${company.logo_path ? `
+              <img
+                src="https://image.tmdb.org/t/p/w154${escapeHTML(company.logo_path)}"
+                alt="${escapeHTML(company.name)}"
+                loading="lazy"
+                style="
+                  max-width:110px;
+                  max-height:45px;
+                  object-fit:contain;
+                  display:block;
+                  margin-bottom:7px;
+                ">
+            ` : ""}
+
+            <span>${escapeHTML(company.name)}</span>
+          </div>
+        `).join("") : `
+          <p>Production information unavailable.</p>
+        `}
+
+      </div>
+
+      <h3>Production Countries</h3>
+
+      <p style="color:#bbb;">
+        ${escapeHTML(
+          countries.map(country => country.name).join(", ") ||
+          "Not available"
+        )}
+      </p>
+
+      <h3>Original Language</h3>
+
+      <p style="color:#bbb;">
+        ${escapeHTML(details.original_language || "Not available")}
+      </p>
+
+      <h3>Spoken Languages</h3>
+
+      <p style="color:#bbb;">
+        ${escapeHTML(
+          languages.map(language => language.english_name).join(", ") ||
+          "Not available"
+        )}
+      </p>
+
+      <h3>Movie Status</h3>
+
+      <p style="color:#bbb;">
+        ${escapeHTML(details.status || "Not available")}
+      </p>
+
+    </section>
+  `;
+}
+
+// ==========================================
+// SIMILAR MOVIES
+// ==========================================
+
+function renderSimilarMovies(similarData) {
+  const movies = (similarData.results || [])
+    .slice(0, 10)
+    .map(formatMovie);
+
+  if (!movies.length) {
+    return `
+      <section style="margin:30px 0;">
+        <h2>Similar Movies</h2>
+        <p>No similar movies available.</p>
+      </section>
+    `;
+  }
+
+  return `
+    <section class="similar-movies" style="margin:30px 0;">
+
+      <h2>Similar Movies</h2>
+
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(125px,1fr));
+        gap:15px;
+        margin-top:15px;
+      ">
+
+        ${movies.map(movie => `
+          <button
+            type="button"
+            class="similar-movie-btn"
+            data-movie-id="${Number(movie.id)}"
+            style="
+              border:0;
+              background:#171717;
+              color:white;
+              text-align:left;
+              padding:8px;
+              border-radius:10px;
+              cursor:pointer;
+              min-width:0;
+            ">
+
+            ${movie.poster ? `
+              <img
+                src="${escapeHTML(movie.poster)}"
+                alt="${escapeHTML(movie.title)}"
+                loading="lazy"
+                style="
+                  width:100%;
+                  border-radius:7px;
+                  aspect-ratio:2/3;
+                  object-fit:cover;
+                ">
+            ` : `
+              <div style="
+                aspect-ratio:2/3;
+                background:#292929;
+                border-radius:7px;
+              "></div>
+            `}
+
+            <strong style="
+              display:block;
+              margin-top:8px;
+              font-size:13px;
+            ">
+              ${escapeHTML(movie.title)}
+            </strong>
+
+            <span style="
+              font-size:12px;
+              color:#aaa;
+            ">
+              ${escapeHTML(movie.year)}
+            </span>
+
+          </button>
+        `).join("")}
+
+      </div>
+
+    </section>
+  `;
+}
+
+// ==========================================
+// INDIA WATCH PROVIDERS
+// ==========================================
+
 function renderWatchProviders(providerData) {
   const india = providerData?.results?.IN;
 
   if (!india) {
     return `
-      <section class="watch-section" style="margin:22px 0;">
-        <h3>Watch Options in India</h3>
+      <section class="watch-section" style="margin:25px 0;">
+        <h2>Watch Options in India</h2>
         <p>No streaming availability is currently listed for India.</p>
       </section>
     `;
@@ -501,11 +870,15 @@ function renderWatchProviders(providerData) {
     if (!providers.length) return;
 
     sections += `
-      <div class="provider-category" style="margin:15px 0;">
+      <div style="margin:18px 0;">
 
-        <h4>${category.title}</h4>
+        <h3>${category.title}</h3>
 
-        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        <div style="
+          display:flex;
+          flex-wrap:wrap;
+          gap:12px;
+        ">
 
           ${providers.map(provider => {
             const logo = provider.logo_path
@@ -513,20 +886,37 @@ function renderWatchProviders(providerData) {
               : "";
 
             return `
-              <a href="${escapeHTML(watchLink)}"
+              <a
+                href="${escapeHTML(watchLink)}"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="View ${escapeHTML(provider.provider_name)} options"
-                style="display:flex;align-items:center;gap:8px;padding:8px;text-decoration:none;border:1px solid #8885;border-radius:9px;color:inherit;">
+                style="
+                  display:flex;
+                  align-items:center;
+                  gap:8px;
+                  padding:8px;
+                  text-decoration:none;
+                  border:1px solid #8885;
+                  border-radius:9px;
+                  color:inherit;
+                ">
 
                 ${logo ? `
                   <img
                     src="${escapeHTML(logo)}"
                     alt=""
-                    style="width:38px;height:38px;object-fit:contain;border-radius:7px;">
+                    style="
+                      width:38px;
+                      height:38px;
+                      object-fit:contain;
+                      border-radius:7px;
+                    ">
                 ` : ""}
 
-                <span>${escapeHTML(provider.provider_name)}</span>
+                <span>
+                  ${escapeHTML(provider.provider_name)}
+                </span>
 
               </a>
             `;
@@ -542,26 +932,35 @@ function renderWatchProviders(providerData) {
   }
 
   return `
-    <section class="watch-section" style="margin:22px 0;">
+    <section class="watch-section" style="margin:25px 0;">
 
-      <h3>Watch Options in India</h3>
+      <h2>Watch Options in India</h2>
 
       ${sections}
 
       ${watchLink ? `
-        <a href="${escapeHTML(watchLink)}"
+        <a
+          href="${escapeHTML(watchLink)}"
           target="_blank"
           rel="noopener noreferrer"
-          style="display:inline-block;padding:12px 18px;background:#2563eb;color:white;text-decoration:none;border-radius:8px;margin-top:10px;">
+          style="
+            display:inline-block;
+            padding:12px 18px;
+            background:#2563eb;
+            color:white;
+            text-decoration:none;
+            border-radius:8px;
+            margin-top:10px;
+          ">
           Watch Now / View All Options
         </a>
       ` : ""}
 
-      <p style="font-size:12px;">
+      <p style="font-size:12px;color:#aaa;">
         Availability and playback are controlled by the streaming platform.
       </p>
 
-      <p style="font-size:12px;">
+      <p style="font-size:12px;color:#aaa;">
         Streaming availability data: JustWatch via TMDB.
       </p>
 
@@ -569,30 +968,87 @@ function renderWatchProviders(providerData) {
   `;
 }
 
-// Movie Details Full Page
+// ==========================================
+// MOVIE DETAIL PAGE
+// ==========================================
+
 async function showMovieDetails(movie) {
+  const requestId = ++currentDetailRequest;
+
   app.classList.add("detail-open");
 
   moviePageBody.innerHTML = `
     <p style="text-align:center;padding:40px;">
-      Loading movie details...
+      Loading complete movie details...
     </p>
   `;
 
   try {
-    const [details, videoData, providerData] = await Promise.all([
+    const [
+      details,
+      videoData,
+      providerData,
+      credits,
+      similarData
+    ] = await Promise.all([
+
       fetchTMDB(`/movie/${movie.id}`),
+
       fetchTMDB(`/movie/${movie.id}/videos`),
-      fetchTMDB(`/movie/${movie.id}/watch/providers`).catch(error => {
-        console.error("Watch Providers Error:", error);
-        return { results: {} };
-      })
+
+      fetchTMDB(`/movie/${movie.id}/watch/providers`)
+        .catch(error => {
+          console.error("Watch Providers Error:", error);
+          return { results: {} };
+        }),
+
+      fetchTMDB(`/movie/${movie.id}/credits`)
+        .catch(error => {
+          console.error("Credits Error:", error);
+          return { cast: [], crew: [] };
+        }),
+
+      fetchTMDB(`/movie/${movie.id}/similar`)
+        .catch(error => {
+          console.error("Similar Movies Error:", error);
+          return { results: [] };
+        })
+
     ]);
+
+    if (requestId !== currentDetailRequest) return;
 
     const fullMovie = formatMovie(details);
 
     const trailerHTML = renderTrailerSection(videoData);
+
     const watchHTML = renderWatchProviders(providerData);
+
+    const creditsHTML = renderCreditsSection(credits);
+
+    const productionHTML = renderProductionSection(details);
+
+    const similarHTML = renderSimilarMovies(similarData);
+
+    const genres = (details.genres || [])
+      .map(genre => genre.name)
+      .join(", ");
+
+    const companies = (details.production_companies || [])
+      .map(company => company.name)
+      .join(", ");
+
+    const releaseDate = details.release_date || "Not available";
+
+    const tagline = details.tagline || "";
+
+    const budget = details.budget
+      ? "$" + Number(details.budget).toLocaleString("en-US")
+      : "Not available";
+
+    const revenue = details.revenue
+      ? "$" + Number(details.revenue).toLocaleString("en-US")
+      : "Not available";
 
     moviePageBody.innerHTML = `
       <div class="movie-page-content">
@@ -608,8 +1064,18 @@ async function showMovieDetails(movie) {
 
             <h1>${escapeHTML(fullMovie.title)}</h1>
 
+            ${tagline ? `
+              <p style="color:#aaa;font-style:italic;">
+                ${escapeHTML(tagline)}
+              </p>
+            ` : ""}
+
             <p>
               Year: ${escapeHTML(fullMovie.year)}
+            </p>
+
+            <p>
+              Release Date: ${escapeHTML(releaseDate)}
             </p>
 
             <p>
@@ -621,43 +1087,142 @@ async function showMovieDetails(movie) {
             </p>
 
             <p>
-              Genres: ${escapeHTML(
-                (details.genres || []).map(g => g.name).join(", ") ||
-                "Not available"
-              )}
+              Genres: ${escapeHTML(genres || "Not available")}
+            </p>
+
+            <p>
+              Status: ${escapeHTML(details.status || "Not available")}
             </p>
 
           </div>
 
         </div>
 
-        <div class="movie-detail-overview">
+        <div class="movie-detail-overview" style="margin:25px 0;">
+
           <h2>Overview</h2>
-          <p>${escapeHTML(fullMovie.description)}</p>
+
+          <p>
+            ${escapeHTML(fullMovie.description)}
+          </p>
+
         </div>
+
+        <section style="
+          margin:25px 0;
+          padding:18px;
+          background:#151515;
+          border-radius:12px;
+        ">
+
+          <h2>Movie Information</h2>
+
+          <p>
+            <strong>Original Title:</strong>
+            ${escapeHTML(details.original_title || fullMovie.title)}
+          </p>
+
+          <p>
+            <strong>Original Language:</strong>
+            ${escapeHTML(details.original_language || "Not available")}
+          </p>
+
+          <p>
+            <strong>Budget:</strong>
+            ${escapeHTML(budget)}
+          </p>
+
+          <p>
+            <strong>Revenue:</strong>
+            ${escapeHTML(revenue)}
+          </p>
+
+          <p>
+            <strong>Production:</strong>
+            ${escapeHTML(companies || "Not available")}
+          </p>
+
+        </section>
+
+        ${creditsHTML}
 
         ${trailerHTML}
 
         ${watchHTML}
+
+        ${productionHTML}
+
+        ${similarHTML}
+
+        <p style="
+          color:#888;
+          font-size:12px;
+          margin:25px 0;
+        ">
+          Movie information provided by TMDB.
+          Streaming availability provided by JustWatch via TMDB.
+        </p>
 
       </div>
     `;
 
     setupTrailerButtons(fullMovie.title);
 
+    // Similar movie click events
+    moviePageBody
+      .querySelectorAll(".similar-movie-btn")
+      .forEach(button => {
+
+        button.addEventListener("click", async () => {
+          const movieId = button.dataset.movieId;
+
+          if (!movieId) return;
+
+          window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+          });
+
+          try {
+            const newMovie = await fetchTMDB(
+              `/movie/${movieId}`
+            );
+
+            openMoviePage(formatMovie(newMovie));
+
+          } catch (error) {
+            console.error("Similar Movie Error:", error);
+          }
+        });
+
+      });
+
   } catch (error) {
     console.error("Movie Details Error:", error);
 
+    if (requestId !== currentDetailRequest) return;
+
     moviePageBody.innerHTML = `
-      <p style="padding:25px;color:#ff9999;">
-        ${escapeHTML(error.message || "Movie details could not be loaded.")}
+      <p style="
+        padding:25px;
+        color:#ff9999;
+      ">
+        ${escapeHTML(
+          error.message ||
+          "Movie details could not be loaded."
+        )}
       </p>
     `;
   }
 }
 
-// Back to Movie List
+// ==========================================
+// BACK TO MOVIE LIST
+// ==========================================
+
 backToMovies.addEventListener("click", () => {
+  currentDetailRequest++;
+
   app.classList.remove("detail-open");
 
   window.scrollTo({
@@ -666,7 +1231,10 @@ backToMovies.addEventListener("click", () => {
   });
 });
 
-// Search Events
+// ==========================================
+// SEARCH EVENTS
+// ==========================================
+
 searchBtn.addEventListener("click", searchMovies);
 
 searchInput.addEventListener("keydown", event => {
@@ -675,7 +1243,10 @@ searchInput.addEventListener("keydown", event => {
   }
 });
 
-// Category Buttons
+// ==========================================
+// CATEGORY BUTTONS
+// ==========================================
+
 document.querySelectorAll("[data-category]").forEach(button => {
   button.addEventListener("click", () => {
     currentCategory = button.dataset.category;
@@ -683,8 +1254,12 @@ document.querySelectorAll("[data-category]").forEach(button => {
   });
 });
 
-// Mobile Menu
+// ==========================================
+// MOBILE MENU
+// ==========================================
+
 const menuBtn = document.getElementById("menuBtn");
+
 const navLinks = document.querySelector(".nav-links");
 
 if (menuBtn && navLinks) {
@@ -699,6 +1274,9 @@ if (menuBtn && navLinks) {
   });
 }
 
-// Start CineFind
+// ==========================================
+// START CINEFIND
+// ==========================================
+
 loadTrending();
 loadUpcoming();
