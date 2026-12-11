@@ -1077,3 +1077,72 @@ textarea:focus-visible {
     padding: 0 10px;
   }
 }
+
+/* =========================
+   CINEFIND ORIGINALS
+========================= */
+
+.originals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 22px;
+  margin-top: 25px;
+}
+
+.original-card {
+  min-width: 0;
+  padding: 26px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: transform .25s ease, border-color .25s ease;
+}
+
+.original-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+}
+
+.original-card h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 15px 0;
+  color: var(--text);
+}
+
+.original-card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.original-card a {
+  display: inline-block;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 800;
+  transition: color .2s ease;
+}
+
+.original-card a:hover {
+  color: var(--gold-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+  .originals-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .original-card {
+    padding: 21px;
+  }
+
+  .original-card h3 {
+    font-size: 20px;
+  }
+}
